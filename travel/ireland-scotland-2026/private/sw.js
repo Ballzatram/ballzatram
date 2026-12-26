@@ -16,14 +16,10 @@ const CORE=[
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE);
-    try{
-      const requests=CORE.map(asset=>new Request(new URL(asset,self.location.href).href,{cache:'reload'}));
-      await cache.addAll(requests);
-      await self.skipWaiting();
-    }catch(error){
-      await caches.delete(CACHE);
-      throw error;
-    }
+    // addAll is atomic. A failed refresh must leave the last working copy intact.
+    const requests=CORE.map(asset=>new Request(new URL(asset,self.location.href).href,{cache:'reload'}));
+    await cache.addAll(requests);
+    await self.skipWaiting();
   })());
 });
 
@@ -39,7 +35,7 @@ self.addEventListener('activate',event=>{
       await Promise.all(windows.map(async client=>{
         try{
           const url=new URL(client.url);
-          if(url.searchParams.get('swv')!==VERSION){
+          if(url.href.startsWith(self.registration.scope)&&url.searchParams.get('swv')!==VERSION){
             url.searchParams.set('swv',VERSION);
             await client.navigate(url.href);
           }
@@ -52,7 +48,7 @@ self.addEventListener('activate',event=>{
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
-  if(url.origin!==self.location.origin)return;
+  if(!url.href.startsWith(self.registration.scope))return;
 
   const isTripNavigation=event.request.mode==='navigate'&&url.pathname.includes('/travel/ireland-scotland-2026/private');
   if(isTripNavigation){
@@ -75,13 +71,13 @@ self.addEventListener('fetch',event=>{
   }
 
   event.respondWith((async()=>{
-    const cached=await caches.match(event.request);
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(event.request);
     if(cached)return cached;
     try{
       const response=await fetch(event.request);
       if(response.ok){
-        const cache=await caches.open(CACHE);
-        cache.put(event.request,response.clone()).catch(()=>{});
+        await cache.put(event.request,response.clone()).catch(()=>{});
       }
       return response;
     }catch{
