@@ -2,7 +2,7 @@
   "id": "./",
   "name": "The Celtic Kickoff Tour — Dublin & Edinburgh 2026",
   "short_name": "Celtic Kickoff",
-  "description": "Private offline Dublin, TCU game-day, and Edinburgh trip book with Apple Maps routes",
+  "description": "Offline Dublin, TCU game-day, and Edinburgh trip book with Apple Maps routes",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

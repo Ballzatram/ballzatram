@@ -8,39 +8,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Celtic Kickoff">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta name="description" content="Private offline Dublin, TCU game-day, and Edinburgh trip book">
-  <title>Celtic Kickoff Tour — Private Trip</title>
+  <meta name="description" content="Offline Dublin, TCU game-day, and Edinburgh trip book">
+  <title>Celtic Kickoff Tour</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./app-icon-180.png" type="image/png" sizes="180x180">
   <link rel="apple-touch-icon" href="./app-icon-180.png" sizes="180x180">
-  <link rel="stylesheet" href="./theme.css?v=14">
-  <link rel="stylesheet" href="./polish.css?v=14">
-  <script defer src="./vault-v2.js?v=14"></script>
-  <script defer src="./app-core.js?v=14"></script>
-  <script defer src="./app-render.js?v=14"></script>
-  <script defer src="./app-ui.js?v=14"></script>
+  <link rel="stylesheet" href="./theme.css?v=15">
+  <link rel="stylesheet" href="./polish.css?v=15">
+  <script defer src="./itinerary.js?v=15"></script>
+  <script defer src="./app-core.js?v=15"></script>
+  <script defer src="./app-render.js?v=15"></script>
+  <script defer src="./app-ui.js?v=15"></script>
 </head>
-<body>
+<body class="trip-unlocked">
   <div class="wrap">
-    <section class="lock" id="lock" aria-labelledby="unlockTitle">
-      <div class="card">
-        <div class="badge">Private trip pass</div>
-        <h1 id="unlockTitle">The Celtic Kickoff Tour</h1>
-        <p class="sub">Unlock this device once to open your private Dublin, TCU game-day, and Edinburgh travel book. After a successful unlock, future visits open automatically.</p>
-        <div class="lock-stickers" aria-label="Trip themes">
-          <span class="lock-sticker ireland">☘ Dublin</span>
-          <span class="lock-sticker tcu">🏈 TCU in Ireland</span>
-          <span class="lock-sticker scotland">✦ Edinburgh</span>
-        </div>
-        <label class="field-label" for="pw">Trip access key</label>
-        <input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="Enter the private trip key">
-        <div class="trip-key-help">Capitalization, accidental spaces, copied backticks, and alternate dash characters are ignored. This device will remember the trip automatically.</div>
-        <button id="unlock" type="button">Open the trip book</button>
-        <div class="err" id="err" role="alert" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <section class="app" id="app" hidden aria-hidden="true">
+    <section class="app" id="app">
       <header class="trip-hero">
         <div class="hero-copy">
           <div class="hero-kicker">Frogs across the pond · 2026</div>
@@ -51,7 +33,7 @@
             <span class="hero-tag game">🏈 TCU vs UNC</span>
             <span class="hero-tag scotland">✦ Scotland</span>
           </div>
-          <div class="hero-privacy">🔒 Encrypted private trip book · offline-ready</div>
+          <div class="hero-privacy">Trip book · Dublin &amp; Edinburgh · 2026</div>
         </div>
         <div class="hero-visual">
           <img src="./hero-art.svg" alt="Illustrated route from Dublin through the TCU game at Aviva Stadium to Edinburgh" width="760" height="530">

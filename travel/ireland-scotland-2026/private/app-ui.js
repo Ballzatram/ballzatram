@@ -2,15 +2,7 @@
   'use strict';
   const A=globalThis.CelticTripApp;
   if(!A)throw new Error('Celtic trip core did not load');
-  const {state,byId,normalizeKey}=A;
-
-  const setBusy=busy=>{
-    const button=byId('unlock');
-    if(!button)return;
-    button.disabled=busy;
-    button.setAttribute('aria-busy',busy?'true':'false');
-    button.textContent=busy?'Opening trip book…':'Open the trip book';
-  };
+  const {state,byId}=A;
 
   const fallbackCopy=text=>{
     const area=document.createElement('textarea');
@@ -74,9 +66,6 @@
 
   const showApp=()=>{
     state.unlocked=true;
-    document.body.classList.remove('auto-unlocking');
-    byId('lock').hidden=true;
-    byId('lock').setAttribute('aria-hidden','true');
     byId('app').hidden=false;
     byId('app').setAttribute('aria-hidden','false');
     byId('app').style.setProperty('display','block','important');
@@ -86,39 +75,6 @@
     clearInterval(state.countdownTimer);
     state.countdownTimer=setInterval(updateCountdown,60000);
     requestAnimationFrame(()=>scrollTo({top:0,behavior:'auto'}));
-  };
-
-  const unlock=async({automatic=false}={})=>{
-    const input=byId('pw');
-    const error=byId('err');
-    const key=normalizeKey(input.value);
-    input.value=key;
-    error.textContent='';
-    if(!key){
-      document.body.classList.remove('auto-unlocking');
-      error.textContent='Paste or enter the access key first.';
-      input.focus();
-      return;
-    }
-
-    setBusy(true);
-    try{
-      const trip=await A.decrypt(key);
-      A.persistent.set(A.keys.saved,key);
-      A.persistent.set(A.keys.credential,A.CREDENTIAL_VERSION);
-      A.renderTrip(trip);
-      showApp();
-    }catch(cause){
-      document.body.classList.remove('auto-unlocking');
-      const message=cause?.message||'';
-      const environmental=/unavailable|browser|too old/i.test(message);
-      if(!environmental)A.persistent.remove(A.keys.saved);
-      error.textContent=environmental?message:'That key did not unlock this copy. Paste the current key and try again.';
-      if(!automatic||!environmental){input.focus();input.select();}
-      console.warn('Trip unlock failed',cause);
-    }finally{
-      setBusy(false);
-    }
   };
 
   const handleAppClick=event=>{
@@ -157,37 +113,15 @@
     tabs[next].focus();
   };
 
-  const migrateStoredState=()=>{
-    const credential=A.persistent.get(A.keys.credential);
-    if(credential!==A.CREDENTIAL_VERSION){
-      A.persistent.remove(A.keys.saved);
-      for(const oldKey of A.legacy.saved||[])A.persistent.remove(oldKey);
-      A.persistent.set(A.keys.credential,A.CREDENTIAL_VERSION);
-    }
-
-    const saved=normalizeKey(A.persistent.get(A.keys.saved));
-    if(saved)A.persistent.set(A.keys.saved,saved);
-
-    if(!A.session.get(A.keys.active)){
-      for(const oldKey of A.legacy.active||[]){
-        const oldValue=A.session.get(oldKey);
-        if(oldValue!==null){A.session.set(A.keys.active,oldValue);break;}
-      }
-    }
-    for(const oldKey of A.legacy.active||[])A.session.remove(oldKey);
-    for(const oldKey of A.legacy.cleanup||[]){A.persistent.remove(oldKey);A.session.remove(oldKey);}
-    return saved;
-  };
-
   const offlineAssets=[
     './index.html',
     './manifest.webmanifest',
-    './vault-v2.js?v=14',
-    './app-core.js?v=14',
-    './app-render.js?v=14',
-    './app-ui.js?v=14',
-    './theme.css?v=14',
-    './polish.css?v=14',
+    './itinerary.js?v=15',
+    './app-core.js?v=15',
+    './app-render.js?v=15',
+    './app-ui.js?v=15',
+    './theme.css?v=15',
+    './polish.css?v=15',
     './hero-art.svg',
     './app-icon-180.png'
   ];
@@ -195,7 +129,7 @@
   const verifyOfflineCopy=async()=>{
     if(!('caches' in globalThis))return false;
     try{
-      const cache=await caches.open('private-trip-v14-final');
+      const cache=await caches.open('celtic-trip-v15');
       const matches=await Promise.all(offlineAssets.map(asset=>cache.match(asset)));
       return matches.every(Boolean);
     }catch{return false;}
@@ -229,23 +163,16 @@
   };
 
   const initialise=()=>{
-    byId('unlock').addEventListener('click',()=>unlock());
-    byId('pw').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();unlock();}});
     byId('app').addEventListener('click',handleAppClick);
     byId('nav').setAttribute('role','tablist');
     byId('nav').addEventListener('keydown',handleNavKeys);
-    byId('install').addEventListener('click',()=>alert('On iPhone: open this page in Safari, tap Share, choose “Add to Home Screen,” then tap Add. Once this device has been unlocked, future visits open automatically. Open the trip once online before relying on offline mode.'));
+    byId('install').addEventListener('click',()=>alert('On iPhone: open this page in Safari, tap Share, choose “Add to Home Screen,” then tap Add. Open the trip once online before relying on offline mode.'));
     addEventListener('online',updateConnectivity);
     addEventListener('offline',updateConnectivity);
     addEventListener('pagehide',()=>{clearInterval(state.countdownTimer);state.mapObserver?.disconnect();},{once:true});
 
-    const saved=migrateStoredState();
-    if(saved){
-      byId('pw').value=saved;
-      document.body.classList.add('auto-unlocking');
-      unlock({automatic:true});
-    }
-
+    A.renderTrip(globalThis.CELTIC_ITINERARY);
+    showApp();
     setupWorker();
     updateConnectivity();
   };

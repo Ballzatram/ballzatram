@@ -16,6 +16,14 @@
     "description": "Learn agent orchestration by running a real workflow. Inspect state, break it, repair it, and build it in Python."
   },
   {
+    "title": "Celtic Kickoff Tour",
+    "href": "travel/ireland-scotland-2026/private/",
+    "category": "Experiments",
+    "icon": "book",
+    "status": "Dublin & Edinburgh · 8 days",
+    "description": "Follow the eight-day route from Dublin to Edinburgh, including game day at Aviva Stadium and a climb up Arthur’s Seat."
+  },
+  {
     "title": "Beckets Labyrinth",
     "href": "tools/beckets-labyrinth/",
     "category": "Experiments",
