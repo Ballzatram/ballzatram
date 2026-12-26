@@ -31,91 +31,18 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
-      - name: Validate private trip app
+      - name: Validate Celtic Kickoff Tour
         shell: bash
         run: |
           set -euo pipefail
           APP="travel/ireland-scotland-2026/private"
-
-          test -f "$APP/index.html"
-          test -f "$APP/manifest.webmanifest"
-          test -f "$APP/theme.css"
-          test -f "$APP/polish.css"
-          test -f "$APP/vault-v2.js"
-          test -f "$APP/app-core.js"
-          test -f "$APP/app-render.js"
-          test -f "$APP/app-ui.js"
-          test -f "$APP/sw.js"
-          test -f "$APP/hero-art.svg"
-          test -f "$APP/app-icon-180.png"
-
-          test ! -e "$APP/enhance.js"
-          test ! -e "$APP/navigation-fix.js"
-          test ! -e "$APP/performance-fix.js"
-          test ! -e "$APP/unlock-fix.js"
-
-          node --check "$APP/vault-v2.js"
-          node --check "$APP/app-core.js"
-          node --check "$APP/app-render.js"
-          node --check "$APP/app-ui.js"
-          node --check "$APP/sw.js"
-
-          python - <<'PY'
-          from pathlib import Path
-          import json
-          import re
-          import struct
-
-          app = Path('travel/ireland-scotland-2026/private')
-          html = (app / 'index.html').read_text(encoding='utf-8')
-          core = (app / 'app-core.js').read_text(encoding='utf-8')
-          ui = (app / 'app-ui.js').read_text(encoding='utf-8')
-          sw = (app / 'sw.js').read_text(encoding='utf-8')
-          vault = (app / 'vault-v2.js').read_text(encoding='utf-8')
-          manifest = json.loads((app / 'manifest.webmanifest').read_text(encoding='utf-8'))
-          icon = (app / 'app-icon-180.png').read_bytes()
-
-          required_html = [
-              './vault-v2.js?v=14',
-              './app-core.js?v=14',
-              './app-render.js?v=14',
-              './app-ui.js?v=14',
-              './theme.css?v=14',
-              './polish.css?v=14',
-              './app-icon-180.png',
-          ]
-          retired_scripts = ['enhance.js', 'navigation-fix.js', 'performance-fix.js', 'unlock-fix.js']
-          removed_controls = ['id="remember"', 'id="lockTrip"', 'id="forget"']
-          removed_code = ["byId('remember')", "byId('lockTrip')", "byId('forget')"]
-
-          assert all(item in html for item in required_html), 'Final v14 app modules or icon are not all linked'
-          assert not any(item in html for item in retired_scripts), 'A retired patch script is still linked'
-          assert not any(item in html for item in removed_controls), 'A lock, forget, or remember control returned to the UI'
-          assert not any(item in ui for item in removed_code), 'Retired lock/forget handling remains in app-ui.js'
-          assert "VERSION='14'" in core and "VERSION='14'" in sw
-          assert "CREDENTIAL_VERSION='2'" in core
-          assert "credential:'celtic-kickoff-credential-version'" in core
-          assert "saved:'celtic-kickoff-key'" in core, 'Saved key name must remain stable across ordinary releases'
-          assert 'A.persistent.set(A.keys.saved,key)' in ui, 'Successful unlock must persist automatically'
-          assert 'A.persistent.set(A.keys.credential,A.CREDENTIAL_VERSION)' in ui
-          assert "private-trip-v${VERSION}-final" in sw, 'Unexpected service-worker cache format'
-          assert './app-icon-180.png' in sw
-          assert 'gofrogs!' not in vault + core + ui + sw + html, 'The access key must never be hardcoded in the public app'
-          assert re.fullmatch(
-              r'globalThis\.CELTIC_VAULT_V2=\{salt:"[A-Za-z0-9+/=]+",iv:"[A-Za-z0-9+/=]+",ciphertext:"[A-Za-z0-9+/=]+",iterations:250000\};\n?',
-              vault,
-          ), 'Encrypted vault format is invalid'
-
-          assert icon[:8] == b'\x89PNG\r\n\x1a\n', 'Home Screen icon is not a PNG'
-          width, height = struct.unpack('>II', icon[16:24])
-          assert (width, height) == (180, 180), f'Unexpected icon size: {width}x{height}'
-
-          assert manifest['display'] == 'standalone'
-          assert manifest['start_url'] == './'
-          assert manifest['icons'][0]['src'] == './app-icon-180.png'
-          assert manifest['icons'][0]['sizes'] == '180x180'
-          print('Private trip v14 static validation passed.')
-          PY
+          for file in index.html manifest.webmanifest theme.css polish.css hero-art.svg app-icon-180.png; do
+            test -s "$APP/$file"
+          done
+          for script in itinerary.js app-core.js app-render.js app-ui.js sw.js ../sw.js; do
+            node --check "$APP/$script"
+          done
+          node --test scripts/trip-workers.test.cjs
 
       - name: Prepare artifact
         shell: bash

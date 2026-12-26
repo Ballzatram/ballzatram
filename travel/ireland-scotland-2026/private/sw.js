@@ -1,11 +1,11 @@
-const VERSION='14';
-const CACHE=`private-trip-v${VERSION}-final`;
+const VERSION='15';
+const CACHE=`celtic-trip-v${VERSION}`;
 const CORE=[
   './index.html',
   './manifest.webmanifest',
   `./theme.css?v=${VERSION}`,
   `./polish.css?v=${VERSION}`,
-  `./vault-v2.js?v=${VERSION}`,
+  `./itinerary.js?v=${VERSION}`,
   `./app-core.js?v=${VERSION}`,
   `./app-render.js?v=${VERSION}`,
   `./app-ui.js?v=${VERSION}`,
@@ -26,22 +26,9 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
     const keys=await caches.keys();
-    const legacyFound=keys.some(key=>key.startsWith('private-trip-')&&key!==CACHE);
-    await Promise.all(keys.filter(key=>key.startsWith('private-trip-')&&key!==CACHE).map(key=>caches.delete(key)));
+    const ours=key=>/^private-trip-v[0-9]+-final$/.test(key)||key.startsWith('celtic-trip-v');
+    await Promise.all(keys.filter(key=>ours(key)&&key!==CACHE).map(key=>caches.delete(key)));
     await self.clients.claim();
-
-    if(legacyFound){
-      const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-      await Promise.all(windows.map(async client=>{
-        try{
-          const url=new URL(client.url);
-          if(url.href.startsWith(self.registration.scope)&&url.searchParams.get('swv')!==VERSION){
-            url.searchParams.set('swv',VERSION);
-            await client.navigate(url.href);
-          }
-        }catch{}
-      }));
-    }
   })());
 });
 
@@ -49,8 +36,9 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
   if(!url.href.startsWith(self.registration.scope))return;
+  if(![self.registration.scope,...CORE.map(item=>new URL(item,self.registration.scope).href)].includes(url.href)&&url.pathname!==new URL(self.registration.scope).pathname)return;
 
-  const isTripNavigation=event.request.mode==='navigate'&&url.pathname.includes('/travel/ireland-scotland-2026/private');
+  const isTripNavigation=event.request.mode==='navigate'&&[self.registration.scope,new URL('./index.html',self.registration.scope).href].includes(url.origin+url.pathname);
   if(isTripNavigation){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE);

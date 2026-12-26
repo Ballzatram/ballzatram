@@ -1,4 +1,4 @@
-// The encrypted companion has its own service worker below this scope.
+// The illustrated tour has its own service worker below this scope.
 const PREFIX = 'ireland-scotland-2026-v';
 const CACHE = PREFIX + '2';
 const ASSETS = ['./index.html', './manifest.webmanifest', './icon.svg'];
